@@ -43,7 +43,7 @@ async def upload_document(
     file_extension = os.path.splitext(file.filename)[1]
 
     unique_filename = f"{uuid.uuid4()}{file_extension}"
-
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
     file_path = os.path.join(
         UPLOAD_DIR,
         unique_filename

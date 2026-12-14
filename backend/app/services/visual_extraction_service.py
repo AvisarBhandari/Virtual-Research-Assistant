@@ -1,7 +1,10 @@
+from email.mime import image
 from pathlib import Path
 from pdf2image import convert_from_path
 from pypdf import PdfReader
 
+
+# somewhat accidentally made this while trying to implement 'extract_images()'. It wasn't part of the original plan.
 @staticmethod
 def render_pages(
     pdf_path: str,
@@ -43,6 +46,7 @@ def render_pages(
 
     return rendered_pages
 
+# this is what I originally intended to implement. It extracts images from the PDF and saves them as separate files.
 @staticmethod
 def extract_images(
     pdf_path: str,
@@ -58,14 +62,18 @@ def extract_images(
         page_number = page["page_number"]
         pdf_page = reader.pages[page_number - 1]
 
-        for image_index, image in enumerate(pdf_page.images):
-            image_data = image.data
-            image_format = image.format.lower()
+        output_dir = Path(
+            f"backend/app/uploads/extracted_visuals/{document_id}"
+        )
+        output_dir.mkdir(parents=True, exist_ok=True)
+        for image_index, image in enumerate(pdf_page.images,start=1):
+            try:
+                image_data = image.data
+                image_format = (image.image.format or "png").lower()
 
-            output_dir = Path(
-                f"backend/app/uploads/extracted_visuals/{document_id}"
-            )
-            output_dir.mkdir(parents=True, exist_ok=True)
+            except Exception as e:
+                print(f"Error extracting image from page {page_number}: {e}")
+                continue
 
             image_path = output_dir / f"page_{page_number}_image_{image_index}.{image_format}"
 
@@ -82,3 +90,4 @@ def extract_images(
             }
 
             extracted_images.append(metadata)
+    return extracted_images

@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Settings():
-    PROJECT_NAME: str = "AI Document Intelligence Platform"
+    PROJECT_NAME: str = "Virtual Research Assistant"
     DATABASE_URL: str = os.getenv("URL_DATABASE")
 
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY")

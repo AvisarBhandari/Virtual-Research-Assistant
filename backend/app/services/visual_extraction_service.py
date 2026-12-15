@@ -1,8 +1,11 @@
-from email.mime import image
+import re
+
 from pathlib import Path
 from pdf2image import convert_from_path
 from pypdf import PdfReader
 
+
+CAPTION = re.compile(r"^\s*(fig\.|figure)\s*\d+", re.IGNORECASE | re.MULTILINE)
 
 # somewhat accidentally made this while trying to implement 'extract_images()'. It wasn't part of the original plan.
 @staticmethod
@@ -14,11 +17,12 @@ def render_pages(
     rendered_pages = []
 
     output_dir = Path(
-        f"backend/app/uploads/extracted_visuals/{document_id}"
+        f"backend/uploads/extracted_visuals/{document_id}"
     )
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     for page in pages:
-        if not page["has_images"]:
+        if not page["has_images"] and not CAPTION.search(page["text"]):
             continue
 
         page_number = page["page_number"]
@@ -55,6 +59,10 @@ def extract_images(
 ):
     reader = PdfReader(pdf_path)
     extracted_images = []
+    output_dir = Path(
+        f"backend/uploads/extracted_visuals/{document_id}"
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
     for page in pages:
         if not page["has_images"]:
             continue
@@ -62,10 +70,6 @@ def extract_images(
         page_number = page["page_number"]
         pdf_page = reader.pages[page_number - 1]
 
-        output_dir = Path(
-            f"backend/app/uploads/extracted_visuals/{document_id}"
-        )
-        output_dir.mkdir(parents=True, exist_ok=True)
         for image_index, image in enumerate(pdf_page.images,start=1):
             try:
                 image_data = image.data
@@ -82,11 +86,12 @@ def extract_images(
 
             metadata = {
                 "page_number": page_number,
+                "original_image_name": image.name,
                 "image_index": image_index,
                 "image_path": str(image_path),
                 "image_format": image_format,
-                "width": image.width,
-                "height": image.height,
+                "width": image.image.width,
+                "height": image.image.height,
             }
 
             extracted_images.append(metadata)

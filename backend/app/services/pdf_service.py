@@ -52,6 +52,7 @@ class PDFService:
         return pages
     @staticmethod
     def calculate_quality_score(page: dict) -> float:
+        if page["garbage_score"] >= 0.7: return 0.0
         character_count = page["character_count"]
         word_count = page["word_count"]
         garbage_score = page["garbage_score"]
@@ -124,6 +125,9 @@ class PDFService:
             }
         words = re.findall(r"\b[\w'-]+\b", text)
 
+        cid_chars = sum(len(m) for m in re.findall(r"\(cid:\d+\)", text))
+        if cid_chars / len(text) > 0.3:
+            return {"is_garbage": True, "garbage_score": 1.0, "reason": ["unmapped_font_glyphs"]}
         if not words:
             return{
                 "is_garbage": True,

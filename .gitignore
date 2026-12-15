@@ -3,5 +3,5 @@
 *__pycache__
 *.vscode
 *uploads
-*test
+*backend/app/services/test
 *test_pdf_extraction.py

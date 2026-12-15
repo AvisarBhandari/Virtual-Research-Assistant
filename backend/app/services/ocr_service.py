@@ -16,21 +16,25 @@ class OCRService:
 
         page_number is 1-based.
         """
+        try:
+            images = convert_from_path(
+                pdf_path,
+                dpi=dpi,
+                first_page=page_number,
+                last_page=page_number
+            )
 
-        images = convert_from_path(
-            pdf_path,
-            dpi=dpi,
-            first_page=page_number,
-            last_page=page_number
-        )
+            if not images:
+                return ""
 
-        if not images:
+            image = images[0]
+
+            text = pytesseract.image_to_string(
+                image
+            )
+
+            return text.strip()
+        except Exception as e:
+            print(f"Error extracting text from page {page_number}: {e}")
             return ""
-
-        image = images[0]
-
-        text = pytesseract.image_to_string(
-            image
-        )
-
-        return text.strip()
+        

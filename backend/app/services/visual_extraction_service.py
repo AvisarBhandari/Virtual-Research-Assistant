@@ -4,7 +4,9 @@ from pathlib import Path
 from pdf2image import convert_from_path
 from pypdf import PdfReader
 
+from app.core.config import settings
 
+upload_dir = settings.UPLOAD_DIR
 CAPTION = re.compile(r"^\s*(fig\.|figure)\s*\d+", re.IGNORECASE | re.MULTILINE)
 
 # somewhat accidentally made this while trying to implement 'extract_images()'. It wasn't part of the original plan.
@@ -17,7 +19,7 @@ def render_pages(
     rendered_pages = []
 
     output_dir = Path(
-        f"backend/uploads/extracted_visuals/{document_id}"
+        f"{upload_dir}/extracted_visuals/{document_id}"
     )
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -60,7 +62,7 @@ def extract_images(
     reader = PdfReader(pdf_path)
     extracted_images = []
     output_dir = Path(
-        f"backend/uploads/extracted_visuals/{document_id}"
+        f"{upload_dir}/extracted_visuals/{document_id}"
     )
     output_dir.mkdir(parents=True, exist_ok=True)
     for page in pages:

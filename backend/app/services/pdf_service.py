@@ -6,6 +6,9 @@ from pypdf import PdfReader
 from services.pdfplumber_service import PDFPlumberService
 from services.document_decision_service import DocumentDecisionService
 from services.ocr_service import OCRService
+# from app.services.pdfplumber_service import PDFPlumberService
+# from app.services.document_decision_service import DocumentDecisionService
+# from app.services.ocr_service import OCRService
 
 class PDFService:
     @staticmethod
@@ -278,10 +281,10 @@ class PDFService:
 
         # 3. Try OCR if still questionable
         if best_page["quality_score"] < 0.75:
-            ocr_text = OCRService.extract_page(
+            ocr_text = (OCRService.extract_page(
                 pdf_path,
                 pypdf_page["page_number"]
-            )
+            ) or "").strip()
 
             ocr_page = {
                 **pypdf_page,

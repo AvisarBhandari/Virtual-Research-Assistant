@@ -7,10 +7,16 @@ class DocumentDecisionService:
         character_count = page["character_count"]
         has_images = page["has_images"]
 
+        # True if OCR was chosen OR already attempted during choose_best_extraction()
+        ocr_already_ran = (
+            page.get("extractor") == "ocr"
+            or "ocr" in page.get("candidate_scores", {})
+        )
+
         # No usable text
         if character_count == 0:
-            print(has_images)
-            if has_images:
+            # print(has_images)
+            if has_images and not ocr_already_ran:
                 return {
                     "decision": "ocr",
                     "reason": "No extracted text and page contains images"
@@ -23,9 +29,14 @@ class DocumentDecisionService:
 
         #  Strong garbage detection
         if garbage_score >= 0.7:
+            if ocr_already_ran:
+                return {
+                    "decision": "review",
+                    "reason": "Extracted text still appears corrupted after OCR",
+                }
             return {
                 "decision": "ocr",
-                "reason": "Extracted text appears corrupted"
+                "reason": "Extracted text appears corrupted",
             }
 
         #  Good extraction

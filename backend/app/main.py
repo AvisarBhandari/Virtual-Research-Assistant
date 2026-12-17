@@ -9,7 +9,7 @@ from app.core.exceptions import setup_exception_handlers
 from app.models.user import User
 
 # to create SQLAlchemy to create all missing table in the database
-Base.metadata.create_all(bind=engine)
+# Base.metadata.create_all(bind=engine)
 app = FastAPI(title="AI Document Intelligence Platform")
 app.add_middleware(
     CORSMiddleware,

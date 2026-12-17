@@ -3,6 +3,7 @@ from logging.config import fileConfig
 
 from alembic import context
 from app.core.database import Base
+from app.models import document, user  # noqa: F401
 from dotenv import load_dotenv
 from sqlalchemy import engine_from_config, pool
 

@@ -175,6 +175,9 @@ class PDFService:
         if repeated_pattern:
             score += 0.2
             reasons.append("repeated_character_pattern")
+        if "\x00" in text or "\ufffd" in text:
+            score += 0.3; 
+            reasons.append("unmapped_characters")
 
         score = min(score, 1.0)
 

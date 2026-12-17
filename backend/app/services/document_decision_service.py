@@ -13,7 +13,7 @@ class DocumentDecisionService:
             or "ocr" in page.get("candidate_scores", {})
         )
 
-        # No usable text
+        # No usable text2
         if character_count == 0:
             # print(has_images)
             if has_images and not ocr_already_ran:

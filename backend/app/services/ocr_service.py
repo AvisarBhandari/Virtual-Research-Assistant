@@ -1,5 +1,6 @@
-from pdf2image import convert_from_path
+import pymupdf
 import pytesseract
+from PIL import Image
 
 
 class OCRService:
@@ -11,30 +12,24 @@ class OCRService:
         dpi: int = 300
     ) -> str:
         """
-        Convert one PDF page to an image
+        Render one PDF page to an image with PyMuPDF
         and extract text using Tesseract OCR.
 
         page_number is 1-based.
         """
         try:
-            images = convert_from_path(
-                pdf_path,
-                dpi=dpi,
-                first_page=page_number,
-                last_page=page_number
-            )
+            with pymupdf.open(pdf_path) as doc:
+                page = doc[page_number - 1]
+                pix = page.get_pixmap(dpi=dpi, alpha=False)
+                image = Image.frombytes(
+                    "RGB",
+                    (pix.width, pix.height),
+                    pix.samples
+                )
 
-            if not images:
-                return ""
-
-            image = images[0]
-
-            text = pytesseract.image_to_string(
-                image
-            )
+            text = pytesseract.image_to_string(image)
 
             return text.strip()
         except Exception as e:
             print(f"Error extracting text from page {page_number}: {e}")
             return ""
-        

@@ -1,11 +1,10 @@
 import re
-from pathlib import Path
 
-from pypdf import PdfReader
+import pymupdf
 
-from app.services.pdfplumber_service import PDFPlumberService
 from app.services.document_decision_service import DocumentDecisionService
 from app.services.ocr_service import OCRService
+
 
 class PDFService:
     @staticmethod
@@ -25,31 +24,26 @@ class PDFService:
             for row in extractors
         }
 
-                
-
-
-        
-
     @staticmethod
     def extract_pages(pdf_path: str) -> list[dict]:
-        reader = PdfReader(pdf_path)
         pages = []
 
-        for page_number, page in enumerate(reader.pages, start=1):
-            text = page.extract_text() or ""
-            text = text.strip()
-            image_count = len(page.images)
+        with pymupdf.open(pdf_path) as doc:
+            for page_number, page in enumerate(doc, start=1):
+                text = (page.get_text() or "").strip()
+                image_count = len(page.get_images(full=True))
 
-            pages.append({
-                "page_number": page_number,
-                "text": text,
-                "character_count": len(text),
-                "word_count": len(text.split()),
-                "image_count": image_count,
-                "has_images": image_count > 0,
-            })
+                pages.append({
+                    "page_number": page_number,
+                    "text": text,
+                    "character_count": len(text),
+                    "word_count": len(text.split()),
+                    "image_count": image_count,
+                    "has_images": image_count > 0,
+                })
 
         return pages
+
     @staticmethod
     def calculate_quality_score(page: dict) -> float:
         if page["garbage_score"] >= 0.7: return 0.0
@@ -114,34 +108,34 @@ class PDFService:
 
         return round(quality_score, 2)
 
-    
     @staticmethod
     def detect_garbage_text(text: str) -> dict:
         if not text.strip():
-            return{
+            return {
                 "is_garbage": True,
                 "garbage_score": 1.0,
                 "reason": "empty_text"
             }
         words = re.findall(r"\b[\w'-]+\b", text)
 
+        # "(cid:123)" markers came from pdfminer/pdfplumber. PyMuPDF doesn't emit them (unmapped glyphs show up as U+FFFD, handled below), but the check is harmless and still guards against text from other sources.
         cid_chars = sum(len(m) for m in re.findall(r"\(cid:\d+\)", text))
         if cid_chars / len(text) > 0.3:
             return {"is_garbage": True, "garbage_score": 1.0, "reason": ["unmapped_font_glyphs"]}
         if not words:
-            return{
+            return {
                 "is_garbage": True,
                 "garbage_score": 1.0,
                 "reason": "no_words_detected"
             }
-        # How many token are only one character?
+        # How many tokens are only one character?
         single_char_words = sum(
             1 for word in words
             if len(word) == 1 and word.isalpha()
         )
         single_char_ratio = single_char_words / len(words)
 
-        # How much of the text consists of normal letterd/numbers/whitespace?
+        # How much of the text consists of normal letters/numbers/whitespace?
         normal_characters = len(
             re.findall(r"[A-Za-z0-9\s]", text)
         )
@@ -173,7 +167,7 @@ class PDFService:
             score += 0.2
             reasons.append("repeated_character_pattern")
         if "\x00" in text or "\ufffd" in text:
-            score += 0.3; 
+            score += 0.3
             reasons.append("unmapped_characters")
 
         score = min(score, 1.0)
@@ -186,9 +180,6 @@ class PDFService:
 
     @staticmethod
     def analyze_page_quality(page: dict) -> dict:
-        character_count = page["character_count"]
-        word_count = page["word_count"]
-
         garbage_result = PDFService.detect_garbage_text(
             page["text"]
         )
@@ -218,7 +209,7 @@ class PDFService:
             "quality_score": quality_score,
             "quality": quality,
         }
-        
+
     @staticmethod
     def analyze_pdf(pdf_path: str) -> list[dict]:
 
@@ -231,7 +222,7 @@ class PDFService:
             analyzed_page = PDFService.analyze_page_quality(
                 page
             )
-            analyzed_page["extractor"] = "pypdf"
+            analyzed_page["extractor"] = "pymupdf"
             best_page = PDFService.choose_best_extraction(
                 analyzed_page,
                 pdf_path
@@ -246,48 +237,21 @@ class PDFService:
 
     @staticmethod
     def choose_best_extraction(
-        pypdf_page: dict,
+        pymupdf_page: dict,
         pdf_path: str
     ) -> dict:
 
-        candidates = [pypdf_page]
+        candidates = [pymupdf_page]
 
-        # 1. Try pdfplumber if pypdf is questionable
-        if pypdf_page["quality_score"] < 0.75:
-            alternative_text = PDFPlumberService.extract_page(
-                pdf_path,
-                pypdf_page["page_number"]
-            )
-
-            alternative_page = {
-                **pypdf_page,
-                "text": alternative_text,
-                "character_count": len(alternative_text),
-                "word_count": len(alternative_text.split()),
-                "extractor": "pdfplumber",
-            }
-
-            alternative_page = PDFService.analyze_page_quality(
-                alternative_page
-            )
-
-            candidates.append(alternative_page)
-
-        # 2. Check best result so far
-        best_page = max(
-            candidates,
-            key=lambda page: page["quality_score"]
-        )
-
-        # 3. Try OCR if still questionable
-        if best_page["quality_score"] < 0.75:
+        # 1. Try OCR if PyMuPDF's text is questionable
+        if pymupdf_page["quality_score"] < 0.75:
             ocr_text = (OCRService.extract_page(
                 pdf_path,
-                pypdf_page["page_number"]
+                pymupdf_page["page_number"]
             ) or "").strip()
 
             ocr_page = {
-                **pypdf_page,
+                **pymupdf_page,
                 "text": ocr_text,
                 "character_count": len(ocr_text),
                 "word_count": len(ocr_text.split()),
@@ -300,7 +264,7 @@ class PDFService:
 
             candidates.append(ocr_page)
 
-        # 4. Collect comparison inputs and scores from every candidate
+        # 2. Collect comparison inputs and scores from every candidate
         comparison_inputs = {}
         candidate_scores = {}
 
@@ -316,7 +280,7 @@ class PDFService:
                 for extractor in comparison_inputs.keys()
             }
 
-        # 5. Choose the best extraction
+        # 3. Choose the best extraction
         best_page = max(
             candidates,
             key=lambda page: page["quality_score"]

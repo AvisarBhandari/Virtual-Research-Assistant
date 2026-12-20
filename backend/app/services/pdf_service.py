@@ -4,6 +4,7 @@ import pymupdf
 
 from app.services.document_decision_service import DocumentDecisionService
 from app.services.ocr_service import OCRService
+from app.services.visual_extraction_service import get_significant_images, render_pages, extract_images
 
 
 class PDFService:
@@ -31,7 +32,7 @@ class PDFService:
         with pymupdf.open(pdf_path) as doc:
             for page_number, page in enumerate(doc, start=1):
                 text = (page.get_text() or "").strip()
-                image_count = len(page.get_images(full=True))
+                image_count = image_count = len(get_significant_images(page))
 
                 pages.append({
                     "page_number": page_number,
@@ -147,7 +148,7 @@ class PDFService:
         )
         # Look for excessive repeated characters
         repeated_pattern = re.search(
-            r"(.)\1{5,}",
+            r"([^\s])\1{5,}",
             text
         )
 
@@ -290,3 +291,18 @@ class PDFService:
         best_page["comparison_matrix"] = text_comparison
 
         return best_page
+
+@staticmethod
+def process(pdf_path:str, document_id:str) -> list[dict]:
+    pages = PDFService.analyze_pdf(pdf_path)
+    images = extract_images(pdf_path, document_id, pages)
+    rendered_pages = render_pages(pdf_path, document_id, pages)
+    return {
+        "page_count": len(pages),
+        "pages": pages,
+        "images": images,
+        "rendered_pages": rendered_pages
+    }
+
+
+    

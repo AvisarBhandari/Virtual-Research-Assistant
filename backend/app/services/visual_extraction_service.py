@@ -7,8 +7,21 @@ import pymupdf
 from app.core.config import settings
 
 upload_dir = settings.UPLOAD_DIR
-CAPTION = re.compile(r"^\s*(fig\.|figure)\s*\d+", re.IGNORECASE | re.MULTILINE)
+CAPTION = re.compile(
+    r"^\s*(fig\.|figure)\s*\d+\s*[.:|]", re.IGNORECASE | re.MULTILINE
+)
 
+
+MIN_IMAGE_AREA_RATIO = 0.05   # ignore images under 5% of the page
+
+def get_significant_images(pdf_page) -> list[dict]:
+    page_area = pdf_page.rect.width * pdf_page.rect.height
+    significant = []
+    for info in pdf_page.get_image_info(xrefs=True):
+        area = pymupdf.Rect(info["bbox"]).get_area()
+        if info["xref"] and area / page_area >= MIN_IMAGE_AREA_RATIO:
+            significant.append(info)
+    return significant
 
 # Renders whole pages (useful for vector figures that have no embedded image).
 def render_pages(
@@ -74,8 +87,8 @@ def extract_images(
             for image_index, img in enumerate(
                 pdf_page.get_images(full=True), start=1
             ):
-                xref = img[0]
-                original_name = img[7]
+                xref = img['xref']
+                original_name = f"ref_{xref}"
 
                 try:
                     info = doc.extract_image(xref)

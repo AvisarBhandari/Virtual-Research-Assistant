@@ -37,4 +37,5 @@ jobs:
         run: |
           echo "URL_DATABASE=$URL_DATABASE"
           python -c "import os; print('Python sees URL_DATABASE:', os.getenv('URL_DATABASE'))"
-          python -m pytest test/test_auth.py -v
+          sudo apt-get install -y tesseract-ocr
+          pytest -v

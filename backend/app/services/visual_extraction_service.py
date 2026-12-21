@@ -85,10 +85,10 @@ def extract_images(
             # Each entry: (xref, smask, width, height, bpc, colorspace,
             #              alt_colorspace, name, filter, referencer)
             for image_index, img in enumerate(
-                pdf_page.get_images(full=True), start=1
+                get_significant_images(pdf_page), start=1
             ):
-                xref = img['xref']
-                original_name = f"ref_{xref}"
+                xref = img["xref"]
+                original_name = f"xref_{xref}"
 
                 try:
                     info = doc.extract_image(xref)

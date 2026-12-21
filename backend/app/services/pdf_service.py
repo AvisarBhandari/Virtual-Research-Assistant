@@ -292,17 +292,17 @@ class PDFService:
 
         return best_page
 
-@staticmethod
-def process(pdf_path:str, document_id:str) -> list[dict]:
-    pages = PDFService.analyze_pdf(pdf_path)
-    images = extract_images(pdf_path, document_id, pages)
-    rendered_pages = render_pages(pdf_path, document_id, pages)
-    return {
-        "page_count": len(pages),
-        "pages": pages,
-        "images": images,
-        "rendered_pages": rendered_pages
-    }
+    @staticmethod
+    def process(pdf_path:str, document_id:str) -> list[dict]:
+        pages = PDFService.analyze_pdf(pdf_path)
+        images = extract_images(pdf_path, document_id, pages)
+        rendered_pages = render_pages(pdf_path, document_id, pages)
+        return {
+            "page_count": len(pages),
+            "pages": pages,
+            "images": images,
+            "rendered_pages": rendered_pages
+        }
 
 
-    
+        

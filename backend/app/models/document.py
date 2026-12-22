@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy import DateTime, ForeignKey, String, func, Integer, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -31,6 +31,15 @@ class Document(Base):
     original_filename: Mapped[str] = mapped_column(
         String(255),
         nullable=False
+    )
+    page_number: Mapped[int | None] = mapped_column(
+        Integer,
+          nullable=True
+    )
+
+    error_message: Mapped[str | None] = mapped_column(
+            Text,
+            nullable=True
     )
 
     file_path: Mapped[str] = mapped_column(

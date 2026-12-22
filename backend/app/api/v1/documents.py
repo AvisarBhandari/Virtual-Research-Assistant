@@ -46,7 +46,7 @@ async def upload_document(
         buffer.write(file_cuntent)
 
     # Create database record
-    # TODO : Remove 'file_path' when the model is ready to be used in the response. For now, we return the document object directly.
+    # TODO : Remove 'file_path' when the backend is ready.(for testing purposes Only).
     document = DocumentService.create_document(
         db= db,
         user_id= current_user.id,

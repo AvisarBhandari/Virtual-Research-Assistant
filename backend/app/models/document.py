@@ -32,7 +32,7 @@ class Document(Base):
         String(255),
         nullable=False
     )
-    page_number: Mapped[int | None] = mapped_column(
+    page_count: Mapped[int | None] = mapped_column(
         Integer,
           nullable=True
     )

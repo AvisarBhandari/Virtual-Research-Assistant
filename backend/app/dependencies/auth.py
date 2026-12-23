@@ -41,6 +41,9 @@ def get_current_user(
             token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
         )
         user_id: str = payload.get("sub")
+        if not user.is_active:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                detail="User Account Has been deactivated")
         if user_id is None:
             raise credentials_exception
     except jwt.PyJWTError:

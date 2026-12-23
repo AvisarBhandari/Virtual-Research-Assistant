@@ -1,17 +1,14 @@
-import string
 import uuid
 
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy import UniqueConstraint, JSON, Boolean, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
-class DocumentPage(Base):
-    __tablename__ = "document_visual"
-    __table_args__ = (
-        UniqueConstraint("document_id", "page_number", name="uq_document_visual"),
-    )
+class DocumentVisual(Base):
+    __tablename__ = "document_visuals"
+    
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
@@ -27,4 +24,5 @@ class DocumentPage(Base):
     image_format: Mapped[str] = mapped_column(String(20), nullable=False)
     width: Mapped[int] = mapped_column(Integer, nullable=False)
     height: Mapped[int] = mapped_column(Integer, nullable=False)
-
+    caption: Mapped[str] = mapped_column(Text, nullable=True)
+    description: Mapped[str] = mapped_column(Text, nullable=True)

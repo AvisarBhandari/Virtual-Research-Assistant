@@ -7,6 +7,7 @@ from app.models import document, user, document_page, document_visual  # noqa: F
 from dotenv import load_dotenv
 from sqlalchemy import engine_from_config, pool
 
+
 load_dotenv()
 
 # this is the Alembic Config object, which provides

@@ -23,7 +23,7 @@ class UserResponse(UserBase):
     created_at: datetime
     updated_at: datetime
     profile_picture: str | None = None
-
+    role: str
     model_config = ConfigDict(from_attributes=True) # Allows Pydantic to read SQLAlchemy models
 
 class UserRegisterSuccessResponse(BaseModel):

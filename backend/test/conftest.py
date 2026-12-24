@@ -1,54 +1,36 @@
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.main import app
 from app.core.database import Base, get_db
-
-# In-memory SQLite database for fast, isolated test layers
-TEST_DATABASE_URL = "sqlite:///:memory:"
-
-
-@pytest.fixture(scope="session", autouse=True)
-def test_db_engine():
-    """Creates the structural schema fields once per testing suite session."""
-    engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
-    # Generateing table from SQLAlchemy Base methadata
-    Base.metadata.create_all(bind=engine)
-
-    yield engine
-
-    # Drop everything clean when all tests are finished
-    Base.metadata.drop_all(bind=engine)
+from app.services import visual_extraction_service
 
 
 @pytest.fixture(scope="function")
-def db_session(test_db_engine):
-    """Provides a clean database transaction session for a single test case,
+def db_session():
+    """A brand-new in-memory database for every test."""
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,  # every connection shares the same memory DB
+    )
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(autocommit=False, autoflush=False, bind=engine)()
 
-    then rolls back changes to prevent cross-test contamination.
-    """
-    connection = test_db_engine.connect()
-    transaction = connection.begin()
-
-    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=connection)
-    session = SessionLocal()
-
-    # Override the FastAPI production dependency globally for this test
     def override_get_db():
-        try:
-            yield session
-        finally:
-            pass
+        yield session
 
     app.dependency_overrides[get_db] = override_get_db
-
     yield session
-
-    # Tear down session and rollback mutations safely
-    session.close()
-    transaction.rollback()
-    connection.close()
-
-    # Clear the override for safety
     app.dependency_overrides.pop(get_db, None)
+    session.close()
+    Base.metadata.drop_all(bind=engine)
+    engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def isolate_output_folder(tmp_path, monkeypatch):
+    """Send extracted images to a throwaway folder, never the real uploads."""
+    monkeypatch.setattr(visual_extraction_service, "upload_dir", str(tmp_path))

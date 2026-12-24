@@ -1,4 +1,7 @@
+from typing_extensions import Doc
 import uuid
+
+from requests import session
 
 from app.models.document import Document
 from sqlalchemy.orm import Session
@@ -76,3 +79,14 @@ class DocumentRepository:
 
         return document
 
+    @staticmethod
+    def get_document_by_id_any_user(db:Session, document_id: uuid.UUID) -> Document | None:
+        """For background jobs only. API routes must use get_document_by_id."""
+        return db.get(Document, document_id)
+
+    @staticmethod
+    def set_status(db:Session, document: Document, status: str, page_count:int | None = None, error_message: str | None = None):
+        document.status = status
+        document.page_count = page_count
+        document.error_message = error_message
+        db.commit()

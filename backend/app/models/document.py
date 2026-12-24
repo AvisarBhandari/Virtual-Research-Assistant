@@ -7,7 +7,12 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
-
+class DocumentStatus:
+    UPLOADED = "uploaded"
+    PROCESSING = "processing"
+    READY = "ready"
+    FAILED = "failed"
+    
 class Document(Base):
     __tablename__ = "documents"
 

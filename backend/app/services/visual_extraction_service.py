@@ -53,6 +53,7 @@ def render_pages(
                 "page_number": page_number,
                 "image_path": str(path),
                 "image_format": "PNG",
+                "relative_path": path.relative_to(upload_dir).as_posix(),  
                 "width": pix.width,
                 "height": pix.height,
             }
@@ -111,6 +112,7 @@ def extract_images(
                     "image_index": image_index,
                     "image_path": str(image_path),
                     "image_format": image_format,
+                    "relative_path": image_path.relative_to(upload_dir).as_posix(), 
                     "width": info["width"],
                     "height": info["height"],
                 }

@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from auth_helpers import register_and_login
 from app.main import app
 from app.models.user import User
 
@@ -8,18 +9,6 @@ from app.models.user import User
 @pytest.fixture
 def client(db_session):
     return TestClient(app)
-
-
-def register_and_login(client, email="a@example.com"):
-    client.post(
-        "/api/v1/auth/register",
-        json={"email": email, "username": "tester", "password": "password123"},
-    )
-    response = client.post(
-        "/api/v1/auth/login",
-        data={"username": email, "password": "password123"},  # OAuth2 form
-    )
-    return response.json()["access_token"]
 
 
 def test_valid_token_can_read_own_profile(client):

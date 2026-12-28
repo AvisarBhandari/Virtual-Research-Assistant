@@ -3,7 +3,7 @@ import uuid
 
 from requests import session
 
-from app.models.document import Document
+from app.models.document import Document, DocumentStatus
 from sqlalchemy.orm import Session
 
 
@@ -90,3 +90,20 @@ class DocumentRepository:
         document.page_count = page_count
         document.error_message = error_message
         db.commit()
+
+    @staticmethod
+    def fail_stuck_documents(db: Session) -> int:
+        """Mark documents left in 'processing' (e.g. by a server restart) as failed."""
+        count = (
+            db.query(Document)
+            .filter(Document.status == DocumentStatus.PROCESSING)
+            .update(
+                {
+                    Document.status: DocumentStatus.FAILED,
+                    Document.error_message: "Processing was interrupted by a server restart.",
+                },
+                synchronize_session=False,
+            )
+        )
+        db.commit()
+        return count

@@ -1,7 +1,7 @@
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -9,6 +9,7 @@ from app.core.database import get_db
 from app.dependencies.auth import get_current_user
 from app.models.user import User
 from app.services.document_service import DocumentService
+from app.services.document_jobs import enqueue_processing
 from app.schemas.document import (DocumentResponse, DocumentUploadResponse, DocumentListResponse)
 
 
@@ -19,6 +20,7 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 @router.post("/upload", status_code=status.HTTP_201_CREATED,response_model=DocumentUploadResponse)
 async def upload_document(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -56,9 +58,10 @@ async def upload_document(
         file_type= file.content_type,
         file_size= file_size,
     )
+    enqueue_processing(background_tasks, document.id)
     return {
         "status": "success",
-        "message": "Document uploaded successfull",
+        "message": "Document uploaded successfully. Processing started.",
         "data": document,
     }    
 

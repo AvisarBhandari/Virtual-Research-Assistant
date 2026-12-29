@@ -1,10 +1,15 @@
 import uuid
 import os
+import shutil
+
+from pathlib import Path
+
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
 
 from app.repositories.document_repository import DocumentRepository
 from app.models.document import Document
-from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
+from app.services.visual_extraction_service import get_visuals_dir 
 
 ALLOWED_FILE_TYPES = {
     "application/pdf",
@@ -115,6 +120,10 @@ class DocumentService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Document not found"
             )
+        
+        # Remember where the files are BEFORE the database row disappears
+        file_path = document.file_path
+        visuals_dir = get_visuals_dir(document.id)
 
         # Delete the database record
         delete_document = DocumentRepository.delete_document(
@@ -123,8 +132,10 @@ class DocumentService:
             user_id=user_id
         )
 
-        # Delete the physical file 
-        if os.path.exists(document.file_path):
-            os.remove(document.file_path)
+
+        # Files last: if this fails we only leave harmless orphan files,
+        # never a record that points at missing files.
+        Path(file_path).unlink(missing_ok=True)
+        shutil.rmtree(visuals_dir, ignore_errors=True)
 
         return delete_document

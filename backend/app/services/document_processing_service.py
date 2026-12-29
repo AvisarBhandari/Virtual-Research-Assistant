@@ -1,4 +1,5 @@
 import uuid
+import shutil
 
 from sqlalchemy.orm import Session
 
@@ -8,6 +9,7 @@ from app.models.document_visual import DocumentVisual
 from app.repositories.document_content_repository import DocumentContentRepository
 from app.repositories.document_repository import DocumentRepository
 from app.services.pdf_service import PDFService
+from app.services.visual_extraction_service import get_visuals_dir
 
 PDF_MIME_TYPE = "application/pdf"
 
@@ -78,6 +80,11 @@ class DocumentProcessingService:
         except Exception as exc:
             db.rollback()  # throw away any half-saved pages
             document = DocumentRepository.get_document_by_id_any_user(db, document_id)
+            if document is None:
+                # The user deleted the document while we were working.
+                # Nobody needs the result, so remove the images we wrote.
+                shutil.rmtree(get_visuals_dir(document_id), ignore_errors=True)
+                return
             DocumentRepository.set_status(
                 db, document, DocumentStatus.FAILED, error_message=str(exc)[:1000]
             )

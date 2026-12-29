@@ -13,6 +13,9 @@ CAPTION = re.compile(
 
 
 MIN_IMAGE_AREA_RATIO = 0.05   # ignore images under 5% of the page
+def get_visuals_dir(document_id) -> Path:
+    """The folder that holds every extracted image of one document."""
+    return Path(upload_dir) / "extracted_visuals" / str(document_id)
 
 def get_significant_images(pdf_page) -> list[dict]:
     page_area = pdf_page.rect.width * pdf_page.rect.height
@@ -32,9 +35,7 @@ def render_pages(
 ):
     rendered_pages = []
 
-    output_dir = Path(
-        f"{upload_dir}/extracted_visuals/{document_id}"
-    )
+    output_dir = get_visuals_dir(document_id)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     with pymupdf.open(pdf_path) as doc:
@@ -70,9 +71,7 @@ def extract_images(
     pages: list[dict]
 ):
     extracted_images = []
-    output_dir = Path(
-        f"{upload_dir}/extracted_visuals/{document_id}"
-    )
+    output_dir = get_visuals_dir(document_id)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     with pymupdf.open(pdf_path) as doc:

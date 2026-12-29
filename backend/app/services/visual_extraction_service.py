@@ -13,6 +13,7 @@ CAPTION = re.compile(
 
 
 MIN_IMAGE_AREA_RATIO = 0.05   # ignore images under 5% of the page
+
 def get_visuals_dir(document_id) -> Path:
     """The folder that holds every extracted image of one document."""
     return Path(upload_dir) / "extracted_visuals" / str(document_id)
@@ -119,3 +120,14 @@ def extract_images(
                 extracted_images.append(metadata)
 
     return extracted_images
+
+def resolve_visual_path(relative_path: str) -> Path | None:
+    """Turn a stored relative path into a real file path.
+
+    Returns None if the path would escape the upload folder or the file does not exist.
+    """
+    root = Path(upload_dir).resolve()
+    full_path = (root / relative_path).resolve()
+    if not full_path.is_relative_to(root) or not full_path.is_file():
+        return None
+    return full_path

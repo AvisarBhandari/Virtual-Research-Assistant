@@ -48,13 +48,11 @@ async def upload_document(
         buffer.write(file_cuntent)
 
     # Create database record
-    # TODO : Remove 'file_path' when the backend is ready.(for testing purposes Only).
     document = DocumentService.create_document(
         db= db,
         user_id= current_user.id,
         filename= unique_filename,
         original_filename= file.filename,
-        file_path= file_path,
         file_type= file.content_type,
         file_size= file_size,
     )

@@ -26,7 +26,18 @@ def make_text_pdf(path, text=PARAGRAPH * 12):
     doc.save(str(path))
     return path
 
-
+def make_multi_page_pdf(path, pages=3):
+    """A PDF whose pages start with 'Page 1.', 'Page 2.', ..."""
+    doc = pymupdf.open()
+    for number in range(1, pages + 1):
+        page = doc.new_page()
+        page.insert_textbox(
+            pymupdf.Rect(50, 50, 545, 790),
+            f"Page {number}. " + PARAGRAPH * 10,
+            fontsize=11,
+        )
+    doc.save(str(path))
+    return path
 def make_blank_pdf(path):
     doc = pymupdf.open()
     doc.new_page()

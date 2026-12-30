@@ -9,7 +9,6 @@ class DocumentResponse(BaseModel):
     user_id: uuid.UUID
     filename: str
     original_filename: str
-    file_path: str
     file_type: str
     file_size: int
     status: str

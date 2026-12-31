@@ -10,8 +10,8 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.v1 import documents as documents_module
 from app.main import app
-from app.core.database import Base, get_db
-from app.services import document_jobs, visual_extraction_service
+from app.core.database import Base, get_db, settings
+from app.services import document_jobs, visual_extraction_service, embedding_service
 
 
 @pytest.fixture(scope="function")
@@ -82,3 +82,9 @@ def pg_session():
     session.close()
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
+
+@pytest.fixture(autouse=True)
+def offline_embeddings(monkeypatch):
+    """No test downloads or runs a real embedding model."""
+    monkeypatch.setattr(settings, "EMBEDDING_BACKEND", "hashing")
+    embedding_service.get_embedder.cache_clear()   # forget an embedder cached by an earlier test

@@ -109,3 +109,18 @@ def test_tiny_images_are_ignored_but_figures_are_kept(tmp_path):
     assert len(result["images"]) == 1
     assert result["images"][0]["width"] == 200
     assert len(result["rendered_pages"]) == 1
+
+def make_pdf_with_references(path):
+    """One page: a few body sentences, then a References section."""
+    body = "1. Introduction\n" + PARAGRAPH * 3
+    refs = (
+        "\nReferences\n"
+        "[1] A. Author, B. Writer, A long enough title of a cited paper, Journal of Tests, 2020.\n"
+        "[2] C. Person, Another cited paper with a long title, Journal of Examples, 2021."
+    )
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_textbox(pymupdf.Rect(50, 50, 545, 790), body + refs, fontsize=11)
+    doc.save(str(path))
+    return path
+

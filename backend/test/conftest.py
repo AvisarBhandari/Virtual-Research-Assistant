@@ -1,4 +1,8 @@
 import pytest
+import os
+
+from sqlalchemy import text
+from sqlalchemy.engine.url import make_url
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
@@ -51,3 +55,30 @@ def client(db_session, tmp_path, monkeypatch):
     monkeypatch.setattr(documents_module, "UPLOAD_DIR", str(tmp_path / "uploads"))
     monkeypatch.setattr(document_jobs, "session_local", lambda: db_session)
     return TestClient(app)
+
+@pytest.fixture
+def pg_session():
+    """A session on a REAL PostgreSQL test database (with pgvector).
+
+    Needs the environment variable TEST_DATABASE_URL, otherwise the test is
+    skipped. The database name must end with '_test', because every table is
+    dropped when the test finishes.
+    """
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not set")
+    if not (make_url(url).database or "").endswith("_test"):
+        pytest.fail("TEST_DATABASE_URL must point to a database whose name ends with '_test'")
+
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    Base.metadata.drop_all(bind=engine)     # start clean, even after a crashed run
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(autocommit=False, autoflush=False, bind=engine)()
+
+    yield session
+
+    session.close()
+    Base.metadata.drop_all(bind=engine)
+    engine.dispose()

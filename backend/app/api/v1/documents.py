@@ -53,7 +53,6 @@ async def upload_document(
     with open(file_path, "wb") as buffer:
         buffer.write(file_cuntent)
     # Create database record
-    # TODO: remove 'file_path'(it is needed for testing purposes only)
     document = DocumentService.create_document(
         db= db,
         user_id= current_user.id,

@@ -1,5 +1,7 @@
 import uuid
 import shutil
+import logging
+from venv import logger
 
 from sqlalchemy.orm import Session
 
@@ -15,6 +17,7 @@ from app.repositories.document_chunk_repository import DocumentChunkRepository
 
 PDF_MIME_TYPE = "application/pdf"
 
+logger = logging.getLogger(__name__)
 
 def _clean_text(text: str) -> str:
     # PostgreSQL refuses text that contains NUL (0x00) characters.
@@ -57,16 +60,6 @@ class DocumentProcessingService:
                 )
                 for page in result["pages"]
             ]
-            # Chunk the cleaned page text and embed it (can take a while on CPU).
-            chunks = DocumentIndexingService.build_chunks(
-                document.id, [(page.page_number, page.text) for page in pages]
-            )
-
-            DocumentContentRepository.replace_content(db, document.id, pages, visuals)
-            DocumentChunkRepository.replace_chunks(db, document.id, chunks)
-            DocumentRepository.set_status(
-                db, document, DocumentStatus.READY, page_count=result["page_count"]
-            )
             visuals = [
                 DocumentVisual(
                     document_id=document.id,
@@ -84,11 +77,18 @@ class DocumentProcessingService:
                 for item in items
             ]
 
+            # Chunk the cleaned page text and embed it (can take a while on CPU).
+            chunks = DocumentIndexingService.build_chunks(
+                document.id, [(page.page_number, page.text) for page in pages]
+            )
+
             DocumentContentRepository.replace_content(db, document.id, pages, visuals)
+            DocumentChunkRepository.replace_chunks(db, document.id, chunks)
             DocumentRepository.set_status(
                 db, document, DocumentStatus.READY, page_count=result["page_count"]
             )
         except Exception as exc:
+            logger.exception("Processing failed for document %s", document_id)
             db.rollback()  # throw away any half-saved pages
             document = DocumentRepository.get_document_by_id_any_user(db, document_id)
             if document is None:

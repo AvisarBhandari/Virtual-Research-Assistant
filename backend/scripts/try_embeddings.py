@@ -15,7 +15,7 @@ import pymupdf
 
 from app.core.config import settings
 from app.services import embedding_service
-from app.services.chunking_service import chunk_pages, is_reference_section
+from app.services.chunking_service import chunk_pages, is_boilerplate_section
 
 
 def report_token_limit(embedder, chunks) -> None:
@@ -47,7 +47,7 @@ def main() -> None:
 
     with pymupdf.open(args.pdf) as doc:
         pages = [(i + 1, page.get_text()) for i, page in enumerate(doc)]
-    chunks = [c for c in chunk_pages(pages) if not is_reference_section(c.section)]
+    chunks = [c for c in chunk_pages(pages) if not is_boilerplate_section(c.section)]
     print(f"{len(chunks)} chunks (reference list excluded) | embedder: {embedder.model_name}")
     report_token_limit(embedder, chunks)
 

@@ -6,6 +6,7 @@ Create Date: 2026-12-31 17:42:42.746821
 
 """
 from typing import Sequence, Union
+import pgvector.sqlalchemy  # noqa: F401
 
 from alembic import op
 import sqlalchemy as sa

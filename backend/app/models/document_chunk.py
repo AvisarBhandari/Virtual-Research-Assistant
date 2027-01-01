@@ -31,6 +31,6 @@ class DocumentChunk(Base):
     section: Mapped[str] = mapped_column(String(255), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     word_count: Mapped[int] = mapped_column(Integer, nullable=False)
-    is_reference: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_boilerplate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     embedding_model: Mapped[str] = mapped_column(String(100), nullable=False)
     embedding = mapped_column(Vector(settings.EMBEDDING_DIMENSION), nullable=False)

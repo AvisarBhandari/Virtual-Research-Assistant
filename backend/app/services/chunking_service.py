@@ -5,7 +5,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 TARGET_WORDS = 180          # a chunk is closed once it reaches this size
-MAX_WORDS = 260             # a chunk is never started beyond this size
+MAX_WORDS = 210             # a chunk is never started beyond this size
 MIN_WORDS = 40              # a smaller leftover is merged into the previous chunk
 MIN_WORDS_TO_KEEP = 5       # fragments smaller than this are noise
 OVERLAP_SENTENCES = 1       # sentences repeated at the start of the next chunk
@@ -107,12 +107,27 @@ def heading_title(line: str) -> str | None:
         return text
     return None
 
+def _section_name(section: str) -> str:
+    """'7. References' -> 'references'."""
+    return re.sub(r"^\d+(?:\.\d+)*\.?\s*", "", section.lower())
+
 
 def is_reference_section(section: str) -> bool:
     """True for 'References', '7. References', 'Bibliography'."""
-    name = re.sub(r"^\d+(?:\.\d+)*\.?\s*", "", section.lower())
-    return name.startswith(("references", "bibliography"))
+    return _section_name(section).startswith(("references", "bibliography"))
 
+
+# Sections that say little about the paper's content but mention "this paper",
+# "the authors", "contribution"... and would wrongly match many questions.
+BOILERPLATE_PREFIXES = (
+    "references", "bibliography", "acknowledg", "declaration of",
+    "conflict of interest", "conflicts of interest", "competing interest",
+    "credit authorship", "author contribution", "funding", "data availability",
+)
+
+
+def is_boilerplate_section(section: str) -> bool:
+    return _section_name(section).startswith(BOILERPLATE_PREFIXES)
 
 # 3. lines -> text
 

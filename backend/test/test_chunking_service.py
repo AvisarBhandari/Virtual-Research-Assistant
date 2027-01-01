@@ -7,7 +7,7 @@ from app.services.chunking_service import (
     MIN_WORDS,
     chunk_pages,
     heading_title,
-    is_reference_section,
+    is_boilerplate_section,
     join_lines,
     split_sentences,
 )
@@ -118,11 +118,21 @@ def test_section_carries_over_to_the_next_page_and_chunks_know_their_page():
     assert by_page[3] == "2. Methods"
 
 
-def test_reference_sections_are_recognised():
-    assert is_reference_section("References")
-    assert is_reference_section("7. References")
-    assert is_reference_section("Bibliography")
-    assert not is_reference_section("5. Conclusion")
+@pytest.mark.parametrize("section", [
+    "References", "7. References", "Acknowledgments", "Acknowledgements",
+    "Declaration of competing interest", "CRediT authorship contribution statement",
+    "Data availability", "Funding",
+])
+def test_boilerplate_sections_are_recognised(section):
+    assert is_boilerplate_section(section)
+
+
+@pytest.mark.parametrize("section", [
+    "ABSTRACT", "1. Introduction", "5. Conclusion", "Front matter",
+    "3.2.1. Data description",
+])
+def test_content_sections_are_not_boilerplate(section):
+    assert not is_boilerplate_section(section)
 
 
 # ---------- hyphens and sentences ----------

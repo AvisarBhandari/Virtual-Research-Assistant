@@ -1,7 +1,10 @@
 import pytest
+import logging
+import uuid
 
 from auth_helpers import auth_header, register_and_login, upload_pdf
 from pdf_helpers import make_blank_pdf, make_multi_page_pdf, make_pdf_with_references
+
 from app.core.config import settings
 from app.models.document import DocumentStatus
 from app.models.document_chunk import DocumentChunk
@@ -10,6 +13,7 @@ from app.models.user import User
 from app.repositories.document_repository import DocumentRepository
 from app.services import embedding_service
 from app.services.document_processing_service import DocumentProcessingService
+from app.services.document_indexing_service import DocumentIndexingService
 
 
 @pytest.fixture
@@ -64,15 +68,15 @@ def test_processing_twice_does_not_duplicate_chunks(db_session, user, tmp_path):
     assert len(chunks_of(db_session, document)) == first   # ...and not add duplicates
 
 
-def test_reference_chunks_are_flagged(db_session, user, tmp_path):
+def test_boilerplate_chunks_are_flagged(db_session, user, tmp_path):
     document = make_document(db_session, user, make_pdf_with_references(tmp_path / "paper.pdf"))
 
     DocumentProcessingService.process_document(db_session, document.id)
 
     chunks = chunks_of(db_session, document)
-    assert any(c.is_reference for c in chunks)
-    assert any(not c.is_reference for c in chunks)
-    assert all("References" in c.section for c in chunks if c.is_reference)
+    assert any(c.is_boilerplate for c in chunks)
+    assert any(not c.is_boilerplate for c in chunks)
+    assert all("References" in c.section for c in chunks if c.is_boilerplate)
 
 
 def test_a_page_without_text_gives_a_ready_document_with_no_chunks(db_session, user, tmp_path):
@@ -116,3 +120,23 @@ def test_deleting_a_document_deletes_its_chunks(client, db_session, tmp_path):
     client.delete(f"/api/v1/documents/{document_id}", headers=auth_header(token))
 
     assert db_session.query(DocumentChunk).count() == 0
+
+def test_chunks_longer_than_the_model_limit_are_logged(monkeypatch, caplog):
+    class TightEmbedder:
+        model_name = "tight"
+        dimension = settings.EMBEDDING_DIMENSION
+        max_tokens = 10
+
+        def count_tokens(self, texts):
+            return [len(text.split()) for text in texts]
+
+        def embed_documents(self, texts):
+            return [[0.0] * self.dimension for _ in texts]
+
+    monkeypatch.setattr(embedding_service, "get_embedder", lambda: TightEmbedder())
+    page_text = "Energy markets react to shocks in many different ways. " * 4
+
+    with caplog.at_level(logging.WARNING):
+        DocumentIndexingService.build_chunks(uuid.uuid4(), [(1, page_text)])
+
+    assert "the model reads only 10" in caplog.text

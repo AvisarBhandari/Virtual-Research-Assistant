@@ -140,3 +140,22 @@ def test_chunks_longer_than_the_model_limit_are_logged(monkeypatch, caplog):
         DocumentIndexingService.build_chunks(uuid.uuid4(), [(1, page_text)])
 
     assert "the model reads only 10" in caplog.text
+def test_the_section_title_is_part_of_the_text_that_gets_embedded(monkeypatch):
+    seen = []
+
+    class RecordingEmbedder:
+        model_name = "recording"
+        dimension = settings.EMBEDDING_DIMENSION
+
+        def embed_documents(self, texts):
+            seen.extend(texts)
+            return [[0.0] * self.dimension for _ in texts]
+
+    monkeypatch.setattr(embedding_service, "get_embedder", lambda: RecordingEmbedder())
+    page = "3.2.1. Data description\nThe analysis is based on daily closing prices obtained from Yahoo Finance."
+
+    chunks = DocumentIndexingService.build_chunks(uuid.uuid4(), [(1, page)])
+
+    assert seen[0].startswith("3.2.1. Data description. The analysis")
+    assert chunks[0].text.startswith("The analysis")        # the stored text stays clean
+    

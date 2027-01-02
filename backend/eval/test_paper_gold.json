@@ -1,0 +1,14 @@
+{
+  "description": "Hand-written questions for the energy/coffee/wheat paper. 'pages' lists every page that genuinely answers the question.",
+  "questions": [
+    {"question": "Where does the data come from?", "pages": [6]},
+    {"question": "Which algorithm detects the structural breaks?", "pages": [1, 2, 7, 12]},
+    {"question": "How many days ahead does the neural network forecast?", "pages": [2, 10, 17, 18]},
+    {"question": "How much stronger are crash co-movements than booms?", "pages": [1, 2, 19, 22, 23]},
+    {"question": "Which wavelet is used?", "pages": [8]},
+    {"question": "How many clusters does the fuzzy c-means use?", "pages": [2, 8]},
+    {"question": "Which R package is used for the cross-quantilogram?", "pages": [10]},
+    {"question": "Which tests check whether the series are stationary?", "pages": [7, 12]},
+    {"question": "How many structural breaks were found for oil?", "pages": [2, 7, 12, 21]}
+  ]
+}

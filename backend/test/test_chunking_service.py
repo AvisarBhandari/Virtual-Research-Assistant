@@ -10,6 +10,7 @@ from app.services.chunking_service import (
     is_boilerplate_section,
     join_lines,
     split_sentences,
+    search_text
 )
 
 VOCABULARY = (
@@ -209,3 +210,13 @@ def test_chunks_from_a_real_pdf_keep_their_page_numbers(tmp_path):
     chunks = chunk_pages(pages)
 
     assert {c.page_number for c in chunks} == {1, 2, 3}
+
+def test_search_text_puts_the_section_title_in_front():
+    assert search_text("3.2.1. Data description", "Prices come from Yahoo.") == (
+        "3.2.1. Data description. Prices come from Yahoo."
+    )
+
+
+def test_search_text_leaves_front_matter_alone():
+    assert search_text("Front matter", "Some title page text.") == "Some title page text."
+

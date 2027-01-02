@@ -269,3 +269,14 @@ def chunk_pages(pages: list[tuple[int, str]]) -> list[TextChunk]:
                 )
                 index += 1
     return chunks
+
+def search_text(section: str, text: str) -> str:
+    """The text we index for search: the section title followed by the chunk.
+
+    A chunk from '3.2.1. Data description' says little about 'data' by itself;
+    the title carries that meaning. The stored chunk text stays clean.
+    """
+    if section == DEFAULT_SECTION:
+        return text
+    return f"{section}. {text}"
+

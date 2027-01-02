@@ -3,7 +3,7 @@ import uuid
 
 from app.models.document_chunk import DocumentChunk
 from app.services import embedding_service
-from app.services.chunking_service import chunk_pages, is_boilerplate_section
+from app.services.chunking_service import chunk_pages, is_boilerplate_section, search_text
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ class DocumentIndexingService:
             return []
 
         embedder = embedding_service.get_embedder()
-        texts = [chunk.text for chunk in text_chunks]
+        texts = [search_text(chunk.section, chunk.text) for chunk in text_chunks]
         DocumentIndexingService._warn_about_long_chunks(embedder, document_id, texts)
         vectors = embedder.embed_documents(texts)
 
